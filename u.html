@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor Gambar</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 20px; background-color: #f4f4f4; }
+    h1 { color: #333; }
+    .container { background-color: #fff; max-width: 600px; margin: auto; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    input, button { margin: 10px; padding: 12px; width: 80%; max-width: 400px; border-radius: 5px; border: 1px solid #ccc; }
+    button { background-color: #007BFF; color: white; cursor: pointer; border: none; font-size: 16px; }
+    button:hover { background-color: #0056b3; }
+    button:disabled { background-color: #cccccc; cursor: not-allowed; }
+    img { max-width: 100%; margin-top: 20px; border: 1px solid #ccc; border-radius: 5px; }
+    #result { margin-top: 20px; }
+    .loader { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 2s linear infinite; margin: 20px auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .info { color: #666; font-size: 14px; margin-top: 10px; }
+    a { color: #007BFF; text-decoration: none; padding: 8px 16px; background-color: #e7f3ff; border-radius: 5px; display: inline-block; margin-top: 10px; }
+    a:hover { background-color: #cce5ff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Editor Gambar Otomatis</h1>
+    <p>Masukkan URL gambar (PNG, JPG, dll) lalu klik tombol untuk memproses.</p>
+
+    <input type="text" id="imageUrl" placeholder="Masukkan URL gambar di sini..." value="https://cdn.yupra.my.id/yp/exild3wd.jpg">
+    <button id="processBtn">Proses Gambar</button>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    document.getElementById("processBtn").addEventListener("click", async function () {
+      const urlInput = document.getElementById('imageUrl').value.trim();
+      const resultDiv = document.getElementById('result');
+      const processBtn = document.getElementById('processBtn');
+
+      if (!urlInput || !urlInput.startsWith('http')) {
+        alert("Masukkan URL gambar yang valid!");
+        return;
+      }
+      resultDiv.innerHTML = '<div class="loader"></div><p>Sedang memproses...</p>';
+      processBtn.disabled = true;
+
+      const apiUrl = `https://api.baguss.xyz/api/edits/tobugil?image=${encodeURIComponent(urlInput)}`;
+
+      try {
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+          throw new Error(`Gagal mengambil gambar dari API. Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !data.url) {
+          throw new Error("API tidak mengembalikan URL gambar yang valid");
+        }
+
+        resultDiv.innerHTML = `
+          <h3>Hasil Gambar:</h3>
+          <img src="${data.url}" alt="Hasil gambar yang diproses">
+          <p class="info">Creator: ${data.creator}</p>
+          <a href="${data.url}" target="_blank">Buka Gambar di Tab Baru</a>
+          <br>
+          <a href="${data.url}" download="hasil-gambar.jpg">Unduh Gambar</a>
+        `;
+
+      } catch (err) {
+        resultDiv.innerHTML = `<p style="color:red;">Terjadi kesalahan: ${err.message}</p>`;
+      } finally {
+        processBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
